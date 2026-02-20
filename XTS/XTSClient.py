@@ -9,9 +9,9 @@ Created on Wed Feb  4 11:58:28 2026
 import json
 import time
 from typing import Dict, Any
-from auth_api import XTSAuthAPI
-from order_api import XTSOrderAPI, ExchangeSegment, OrderType, OrderSide, ProductType, TimeInForce
-from xts_websocket import XTSWebSocketClient, SessionState
+from XTS.auth_api import XTSAuthAPI
+from XTS.order_api import XTSOrderAPI, ExchangeSegment, OrderType, OrderSide, ProductType, TimeInForce
+from XTS.xts_websocket import XTSWebSocketClient, SessionState
 
 
 class XTSClient:

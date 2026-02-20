@@ -1,9 +1,7 @@
 import redis
 import json
-import logging
-import config
-
-logger = logging.getLogger(__name__)
+import traceback
+from common import config
 
 class RedisClient:
     def __init__(self):

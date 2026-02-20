@@ -20,15 +20,15 @@ from typing import Any, Dict, Optional, Tuple
 # ============================================================
 # Project imports
 # ============================================================
-import config
+from common import config
 from common.redis_client import RedisClient
 from common.message_formatter import MessageFormatter
 from common.broker_order_mapper import OrderLog
 from common.logging_setup import EntityLogger
 
 # XTS imports
-from XTSClient import XTSClient
-from order_api import ExchangeSegment, OrderType, OrderSide, ProductType, TimeInForce
+from XTS.XTSClient import XTSClient
+from XTS.order_api import ExchangeSegment, OrderType, OrderSide, ProductType, TimeInForce
 
 # ============================================================
 # XTS Mapper
