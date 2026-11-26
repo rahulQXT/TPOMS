@@ -91,7 +91,8 @@ class XTSOrderAPI:
                    client_id: str = "",
                    is_pro: bool = False) -> Tuple[bool, str]:
         """Place a new order"""
-        
+        print("ClientID" + client_id);
+        print("is_pro" + str(is_pro));
         params = {
             "exchangeSegment": exchange_segment.value,
             "exchangeInstrumentID": exchange_instrument_id,
@@ -106,13 +107,14 @@ class XTSOrderAPI:
             "orderUniqueIdentifier": order_unique_identifier
         }
         
+        
         if stop_price > 0:
             params["stopPrice"] = stop_price
         
         # Handle client ID for dealer/pro accounts
-        if client_id:
+        if client_id and client_id != "1":
             params["clientID"] = client_id
-        elif is_pro:
+        elif is_pro or client_id == "1":
             params["clientID"] = "*****"
         
         url = f"{self.base_url}{self.interactive_path}/orders"
@@ -158,9 +160,9 @@ class XTSOrderAPI:
         
         
         # Handle client ID for dealer/pro accounts
-        if client_id:
+        if client_id and client_id != "1":
             params["clientID"] = client_id
-        elif is_pro:
+        elif is_pro or client_id == "1":
             params["clientID"] = "*****"
         
         url = f"{self.base_url}{self.interactive_path}/orders"
@@ -187,9 +189,9 @@ class XTSOrderAPI:
         
         route = f"orders?appOrderID={app_order_id}&orderUniqueIdentifier={order_unique_identifier}"
         
-        if client_id:
+        if client_id and client_id != "1":
             route += f"&clientID={client_id}"
-        elif is_pro:
+        elif is_pro or client_id == "1":
             route += "&clientID=*****"
         
         url = f"{self.base_url}{self.interactive_path}/{route}"

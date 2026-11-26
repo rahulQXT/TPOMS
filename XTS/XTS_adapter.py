@@ -81,8 +81,10 @@ class XTSMapper:
         "PendingNew": "PendingNew",
         "New": "New",
         "PendingReplaced": "PendingReplaced",
+        "PendingReplace": "PendingReplaced",
         "Replaced": "Replaced",
         "PendingCancelled": "PendingCancelled",
+        "PendingCancel": "PendingCancelled",
         "Cancelled": "Cancelled",
         "Rejected": "Rejected",
         "Filled": "Filled",
@@ -107,6 +109,8 @@ class XTSMapper:
             "OrderType", "ProductType", "OrderQuantity", "LimitPrice"
         ]
         
+        print(blitz_data.get("ExchangeClientID"))
+
         for field in required_fields:
             if field not in blitz_data:
                 raise ValueError(f"Missing required field: {field}")
@@ -142,6 +146,8 @@ class XTSMapper:
                 TimeInForce.DAY
             ),
             "disclosed_quantity": int(blitz_data.get("DisclosedQuantity") or 0),
+            "client_id": blitz_data.get("ExchangeClientID") or "",
+            "is_pro": bool(blitz_data.get("IsPro")) or False,
         }
         
         return params
@@ -195,6 +201,8 @@ class XTSMapper:
             "modified_disclosed_quantity": int(
                 blitz_data.get("ModifiedDisclosedQuantity") or 0
             ),
+            "client_id": blitz_data.get("ExchangeClientID") or "",
+            "is_pro": bool(blitz_data.get("IsPro")) or False,
         }
         
         return params
@@ -444,7 +452,7 @@ class XTSAdapter:
             print(app_order_id)
             print(order_status)
             
-            if order_status in ['Filled', 'PartiallyFilled']:
+            if order_status in ['Filled', 'PartiallyFilled','PendingNew']:
                 print(f"Order {blitz_order_id} is {order_status}. Returning early.")
                 return
             
@@ -474,8 +482,9 @@ class XTSAdapter:
                 message = self.formatter.order_update(order_log)
                 self.redis_client.publish(message)
                 
+                
                 self.logger.info(
-                        f"WS_Order_UPDATE | Blitz={request_data} "                        
+                        f"publish Order | Blitz={message} "                        
                  )
                 
         except Exception as e:
@@ -485,6 +494,10 @@ class XTSAdapter:
         """Handle WebSocket trade updates"""
        
         try:
+            self.logger.info(
+                        f"WS_TRADE_UPDATE | XTSTrade={trade_data} "                        
+                    )
+            
             blitz_order_id = trade_data.get('OrderUniqueIdentifier')
             app_order_id = trade_data.get('AppOrderID')
             blitz_order_id = str(blitz_order_id)
@@ -501,11 +514,7 @@ class XTSAdapter:
                     self.redis_client.publish(message)
                     
                     self.logger.info(
-                        f"WS_TRADE_UPDATE | XTSTrade={trade_data} "                        
-                    )
-                    
-                    self.logger.info(
-                        f"WS_TRADE_UPDATE | Blitz={request_data} "                        
+                        f"publish Trade | Blitz={message} "                        
                     )
                     
         except Exception as e:
@@ -717,10 +726,16 @@ class XTSAdapter:
                 xts_order_id
             )
             
+           
+            client_id = blitz_data.get("ExchangeClientID")
+            is_pro = bool(blitz_data.get("IsPro"))
+            
             # Call XTS API
             success, response = self.xts_client.order_api.cancel_order(
                 app_order_id=xts_order_id,
-                order_unique_identifier=blitz_id
+                order_unique_identifier=blitz_id,
+                client_id = str(client_id),
+                is_pro = is_pro
             )
             
             if not success:

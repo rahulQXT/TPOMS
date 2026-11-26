@@ -6,8 +6,24 @@ class OrderLog:
     Standardized Order Log format for Blitz, serialized to match 
     C# MergedOrderTradeReportJsonSerialization JSON structure.
     """
+    
+     # Class-level counter for auto-incrementing SequenceNumber
+    _sequence_counter = 0
+    
+    @classmethod
+    def _get_next_sequence(cls) -> int:
+        """Get the next sequence number (thread-unsafe, for single-threaded use)."""
+        cls._sequence_counter += 1
+        return cls._sequence_counter
+    
+    @classmethod
+    def reset_sequence_counter(cls, value: int = 0):
+        """Reset the sequence counter (useful for testing)."""
+        cls._sequence_counter = value
+    
+    
     def __init__(self):
-        self.SequenceNumber: int = 0
+        self.SequenceNumber: int = self._get_next_sequence()
         self.Account: str = ""
         self.ExchangeClientID: Optional[str] = None
         self.BlitzAppOrderID: str = ""
@@ -116,6 +132,8 @@ class OrderLog:
             entry_dt = _clean_date(merged_data.get("EntryDateTime"))
             last_dt = _clean_date(merged_data.get("LastModifiedTime"))
 
+            order_log.ExchangeOrderID = str(order_log.BlitzAppOrderID) + "_" + str(order_log.ExchangeInstrumentID)
+            order_log.ExecutionID = str(order_log.BlitzAppOrderID) + "_" + str(order_log.ExchangeInstrumentID)
             order_log.OrderGeneratedDateTime = entry_dt or _clean_date(merged_data.get("OrderGeneratedDateTime"))
             order_log.ExchangeTransactTime = last_dt or entry_dt or _clean_date(merged_data.get("ExchangeTransactTime"))
             order_log.LastUpdateDateTime = last_dt or _clean_date(merged_data.get("LastUpdateDateTime"))

@@ -12,11 +12,13 @@ from typing import Dict, Callable, Optional, Any
 from enum import Enum
 import logging
 from datetime import datetime
+import queue
+import threading
+import time
+from threading import Lock
 
-
-# Set up logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+# Import your logging setup
+from common.logging_setup import EntityLogger
 
 
 class SessionState(Enum):
@@ -41,11 +43,18 @@ class OrderType(Enum):
 
 
 class XTSWebSocketClient:
-    def __init__(self, base_url: str, auth_token: str, user_id: str, interactive_path: str = ""):
+    def __init__(self, base_url: str, auth_token: str, user_id: str, interactive_path: str = "", entity_logger: EntityLogger = None):
         self.base_url = base_url
         self.auth_token = auth_token
         self.user_id = user_id
         self.interactive_path = interactive_path
+        
+        self.logger = EntityLogger(
+            broker="xts_socketio",
+            entity=user_id,
+            component="TPOMS"
+        )
+        self.logger.info("XTSWebSocketClient INIT | XTS SocketIO starting")
         
         # Socket.IO client
         self.sio = socketio.Client(
@@ -74,53 +83,54 @@ class XTSWebSocketClient:
         
         @self.sio.event
         def connect():
-            logger.info("Connected to XTS WebSocket")
+            self.logger.info("Connected to XTS WebSocket")
             self._set_session_state(SessionState.CONNECTED)
         
         @self.sio.event
         def disconnect():
-            logger.info("Disconnected from XTS WebSocket")
+            self.logger.info("Disconnected from XTS WebSocket")
             self._set_session_state(SessionState.DISCONNECTED)
         
         @self.sio.event
         def connect_error(data):
-            logger.error(f"Connection error: {data}")
+            self.logger.error(f"Connection error: {data}")
             self._set_session_state(SessionState.DISCONNECTED)
         
         @self.sio.on('joined')
         def on_joined(data):
-            logger.info(f"Joined: {data}")
+            self.logger.info(f"Joined: {data}")
             self._set_session_state(SessionState.READY_TO_TRADE)
         
         @self.sio.on('order')
         def on_order(data):
-            logger.info(f"Order received: {data}")
+            self.logger.info(f"Order received: {data}")
             if self.order_handler:
                 try:
                     order_data = json.loads(data) if isinstance(data, str) else data
                     self.order_handler(order_data)
                 except Exception as e:
-                    logger.error(f"Error processing order: {e}")
+                    self.logger.error(f"Error processing order: {e}")
         
         @self.sio.on('trade')
         def on_trade(data):
-            logger.info(f"Trade received: {data}")
+            
             if self.trade_handler:
                 try:
+                    self.logger.info(f"Trade received: {data}")
                     trade_data = json.loads(data) if isinstance(data, str) else data
                     self.trade_handler(trade_data)
                 except Exception as e:
-                    logger.error(f"Error processing trade: {e}")
+                    self.logger.error(f"Error processing trade: {e}")
         
         @self.sio.on('position')
         def on_position(data):
-            logger.info(f"Position received: {data}")
+            self.logger.info(f"Position received: {data}")
             if self.position_handler:
                 try:
                     position_data = json.loads(data) if isinstance(data, str) else data
                     self.position_handler(position_data)
                 except Exception as e:
-                    logger.error(f"Error processing position: {e}")
+                    self.logger.error(f"Error processing position: {e}")
     
     def _set_session_state(self, state: SessionState):
         """Set session state and notify handler"""
@@ -169,7 +179,7 @@ class XTSWebSocketClient:
             return True
             
         except Exception as e:
-            logger.error(f"Failed to connect: {e}")
+            self.logger.error(f"Failed to connect: {e}")
             return False
     
     def disconnect(self):
@@ -178,7 +188,7 @@ class XTSWebSocketClient:
             self.sio.disconnect()
             return True
         except Exception as e:
-            logger.error(f"Error disconnecting: {e}")
+            self.logger.error(f"Error disconnecting: {e}")
             return False
     
     def is_connected(self) -> bool:
